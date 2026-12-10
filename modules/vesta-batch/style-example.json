@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "rotation_xyz": [-90, 0, 0],
+  "zoom": 1.15,
+  "background": "#ffffff",
+  "appearance": {"MODEL": [0, 1, 0]},
+  "elements": {
+    "Ir": {"color": "#c9ce72"},
+    "O": {"color": "#e32c29"},
+    "H": {"color": "#eeeeee"}
+  },
+  "output": {"window_width": 1000, "window_height": 850, "scale": 2},
+  "difference": {
+    "level": 0.02,
+    "unit": "e/angstrom^3",
+    "positive": {"color": "#ffc800", "opacity": 210},
+    "negative": {"color": "#00a0ff", "opacity": 210}
+  }
+}

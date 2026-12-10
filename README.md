@@ -8,6 +8,15 @@
 
 安装时将仓库目录命名为 `scifig`，放入 Codex 的 skills 目录。已有旧版安装请更新入口名称。原机制图功能保留在 `modules/scientific-schematic-reconstruction/`，其余模块负责数据分析与选图、出版级绘图和本地数据图工具。
 
+## VESTA 批量出图
+
+用一份样式统一 CIF 晶体结构图和三维差分电荷密度等值面图。提供参考图、已有 VESTA 场景或手动参数，确认一个样品的预览后批量导出 PNG 和可编辑场景。
+
+- Windows 选择 `--backend windows`，VESTA 启动时可能短暂闪屏。
+- Linux／WSL 选择 `--backend linux`，使用 Xvfb 虚拟显示器。Linux 实际出图仍待验证。
+
+[架构图、安装与命令示例](modules/vesta-batch/README.md)
+
 ## 2026-10-23 更新
 
 - 默认只保留小图面板编号，不添加 “Independent samples”等顶部描述性标题；保留坐标、单位、图例及必要统计说明。

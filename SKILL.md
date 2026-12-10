@@ -1,6 +1,6 @@
 ---
 name: scifig
-description: Unified scientific figure workflow for deciding between experimental data plots, scientific schematic reconstruction, journal-style figure recreation, and hybrid multi-panel figures. Use when creating, revising, analyzing, or learning visual conventions from research figures, especially Nature or Science papers.
+description: Unified scientific figure workflow for data plots, schematic reconstruction, journal-style figures, and VESTA batch rendering of CIF crystal structures and 3D charge-density-difference isosurfaces. Use for scientific figures, 晶体结构批量出图, VESTA, or 差分电荷密度等值面.
 metadata:
   short-description: Unified scientific data and schematic figure studio
 ---
@@ -11,6 +11,7 @@ Use this skill as the single entry point for scientific figure work. First ident
 
 ## Route the request
 
+- **VESTA mode**: follow the [VESTA batch workflow](modules/vesta-batch/workflow.md) to match a reference, reuse a style, or batch-render CIF, CUBE, and VESTA scenes. Use the [backend guide](modules/vesta-batch/README.md) to choose Windows or Linux/WSL.
 - **Data mode**: Excel/CSV/TSV or numerical results; inspect columns, sample size, distributions, uncertainty, groups, and outliers before choosing a plot. Prefer transparent displays of raw observations and use color-blind-safe palettes.
 - **Schematic mode**: mechanism diagrams, material structures, process flows, interfaces, particles, grains, cracks, fibers, or other conceptual scientific graphics. Reconstruct with editable SVG/Python/Blender components when appropriate.
 - **Journal-style mode**: recreate or redesign a figure based on a Nature, Science, or comparable paper. Separate visual grammar (layout, hierarchy, typography, palette, line weights, annotation style) from the paper's scientific content; never invent missing data.
