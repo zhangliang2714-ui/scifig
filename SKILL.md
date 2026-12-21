@@ -1,6 +1,6 @@
 ---
 name: scifig
-description: Unified scientific figure workflow for data plots, schematic reconstruction, journal-style figures, and VESTA batch rendering of CIF crystal structures and 3D charge-density-difference isosurfaces. Use for scientific figures, 晶体结构批量出图, VESTA, or 差分电荷密度等值面.
+description: SciFig Studio offline SVG editor, editable data figures and revisions. Unified scientific figure workflow for data plots, schematic reconstruction, journal-style figures, and VESTA batch rendering of CIF crystal structures and 3D charge-density-difference isosurfaces. Use for scientific figures, 晶体结构批量出图, VESTA, or 差分电荷密度等值面.
 metadata:
   short-description: Unified scientific data and schematic figure studio
 ---
@@ -11,6 +11,7 @@ Use this skill as the single entry point for scientific figure work. First ident
 
 ## Route the request
 
+- **Editable figures**: use [SciFig Studio](modules/research-figure-studio/SKILL.md) for local SVG editing, editable chart data, saved project revisions and offline HTML handoff. Preserve the source and any manual edits.
 - **VESTA mode**: follow the [VESTA batch workflow](modules/vesta-batch/workflow.md) to match a reference, reuse a style, or batch-render CIF, CUBE, and VESTA scenes. Use the [backend guide](modules/vesta-batch/README.md) to choose Windows or Linux/WSL.
 - **Data mode**: Excel/CSV/TSV or numerical results; inspect columns, sample size, distributions, uncertainty, groups, and outliers before choosing a plot. Prefer transparent displays of raw observations and use color-blind-safe palettes.
 - **Schematic mode**: mechanism diagrams, material structures, process flows, interfaces, particles, grains, cracks, fibers, or other conceptual scientific graphics. Reconstruct with editable SVG/Python/Blender components when appropriate.
@@ -41,7 +42,7 @@ The specialized workflows are retained under `modules/`. Their nested `SKILL.md`
 
 - `modules/nature-figure/` for journal-grade figure contracts, chart patterns, and export workflows.
 - `modules/scipilot-figure-skill/` for data profiling, chart selection, plotting recipes, and visual QA scripts.
-- `modules/research-figure-studio/` for the local Excel/CSV-to-SVG tool workflow.
+- `modules/research-figure-studio/` for offline SVG composition, data editing and chart digitization.
 - `modules/scientific-schematic-reconstruction/` for SVG/Python/Blender schematic reconstruction.
 
 For Blender-based material-mechanism schematics, read the [Mg–H₂ Blender reconstruction case notes](references/mg-h2-blender-case-2026-10-30.md). Use them for Alloy density control, unified metallic materials, Blender/SVG division of labor, and revision QA; their object names and version numbers are specific to that case.

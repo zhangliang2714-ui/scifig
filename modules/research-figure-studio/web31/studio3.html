@@ -1,0 +1,202 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>SciFig Studio · 离线编辑</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#edf2f5;color:#203747;font:14px 'Segoe UI','Microsoft YaHei',sans-serif}
+header,nav,.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}header{padding:15px 3%;background:#153449;color:white}header b{font-size:21px;margin-right:14px}header span{color:#afdad6;margin-right:auto}
+main{display:grid;grid-template-columns:minmax(0,1fr) 315px;gap:18px;max-width:1340px;margin:18px auto;padding:0 20px}
+article,aside,section{background:white;border:1px solid #dae3e8;border-radius:12px;padding:16px}aside{align-self:start}section{margin-top:14px}
+button,input,select{font:inherit;padding:6px 9px;border:1px solid #cbd8df;border-radius:6px;color:inherit;background:white;min-width:0}
+button{cursor:pointer;color:#24475a}button:hover{background:#e2f5f1}button:disabled{opacity:.45}button.primary{background:#087c76;color:white;border-color:#087c76}
+h3{font-size:15px;margin:0 0 10px}small,#note{color:#557080;line-height:1.7}label{display:flex;align-items:center;gap:6px;margin:8px 0}
+label>span{width:54px}label input:not([type=checkbox]),select{flex:1;width:60px}input[type=color]{max-width:40px;padding:2px;height:32px}
+hr{border:none;border-top:1px solid #e4eaee;margin:16px 0}svg{width:100%;display:block;touch-action:none}svg [data-move]{cursor:move}svg [data-move]:hover{fill:#007a78}
+#table{overflow:auto;max-height:250px;margin-top:12px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #dfe7ec;padding:1px}th{background:#eef5f7;position:sticky;top:0}td input{width:100%;min-width:86px;border:0}
+#status{color:#a54021}#note{margin-top:6px}#file{display:none}@media(max-width:850px){main{grid-template-columns:1fr}}
+@media print{header,aside,section,nav,#note,#status{display:none}main,article,body{display:block;padding:0;margin:0;border:0;background:white}svg{width:180mm}}
+</style>
+<header><b>SciFig Studio</b><span>本地数据图 · 01</span><input id="file" type="file" accept=".scifig,.csv,.xlsx">
+<button id="open">打开工程 / 导入表格</button><button id="undo">撤销</button><button id="redo">重做</button><button id="save">保存工程</button><button class="primary" id="portable">另存可编辑网页</button></header>
+<main><div><article><nav><strong style="margin-right:auto" id="name"></strong><button id="svg">SVG</button><button id="png">PNG · 长边 4252 px</button><button id="pdf">打印 / PDF</button></nav>
+<div id="status"></div><svg id="plot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="800" height="500" style="height:auto"></svg>
+<div id="note">拖动图例或轴标题，双击改字。保存会下载新副本，关闭前请保存。<br>导入首张工作表或 UTF-8 CSV，首行列名，第一列 X，后续每列一条 Y。空白 Y 留空断线。</div></article>
+<section><div class="row"><h3 style="margin:0 auto 0 0">绘图数据</h3><button id="add">＋ 行</button><button id="series">＋ 系列</button><button id="csv">导出 CSV</button></div><div id="table"></div></section></div>
+<aside><h3>图形设置</h3><div id="props"></div><hr><h3>系列与颜色</h3><div id="colors"></div><hr><button id="reset">复位文字与图例</button><p><small>下标用 MgH_{2}，上标用 min^{-1}。轴范围留空为自动。宽高以 SVG 单位计，改动后坐标轴自动重排。</small></p><small id="source"></small></aside></main>
+<script id="project" type="application/json">PROJECT_JSON</script>
+<script>/*d3*/</script>
+<script>/*xlsx*/</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), plot=d3.select('#plot'),past=[],future=[];
+let p=JSON.parse($('project').textContent),dirty=false;
+const palette=['#087e83','#c65934','#446ba2','#9b5194','#d09726','#4c8760'];
+const el=(tag,txt)=>{let a=document.createElement(tag);if(txt!=null)a.textContent=txt;return a};
+function update(fn,full=true){
+ const prev=structuredClone(p);fn();past.push(prev);if(past.length>40)past.shift();future.length=0;dirty=true;refresh(full)
+}
+function travel(from,to){if(from.length){to.push(p);p=from.pop();dirty=true;refresh()}}
+$('undo').onclick=()=>travel(past,future);$('redo').onclick=()=>travel(future,past);
+window.onbeforeunload=e=>{if(dirty){e.preventDefault();e.returnValue=true}};
+function field(val,fn,type='text'){
+ let a=el('input');a.type=type;a.value=val??'';a.checked=!!val;
+ a.onchange=()=>fn(type==='checkbox'?a.checked:a.value);return a
+}
+function refresh(full=true){
+ $('undo').disabled=!past.length;$('redo').disabled=!future.length;
+ $('name').textContent=p.name+(dirty?' · 未保存':'');$('source').textContent='来源  '+p.source;
+ if(full){
+ const pane=$('props');pane.replaceChildren();
+ function row(label,...nodes){let l=el('label');l.append(el('span',label),...nodes);pane.append(l)}
+ function prop(k,type='text'){let a=field(p[k],v=>update(()=>{p[k]=type==='number'?Math.max(k==='size'?9:0.2,Math.min(k==='size'?32:12,+v)):v}),type);a.id=k;if(type==='number')a.step='any';return a}
+ let sel=el('select');for(let [k,v] of Object.entries({line:'折线图',scatter:'散点图',bar:'分组柱状图'}))sel.add(new Option(v,k));sel.value=p.type;sel.onchange=()=>update(()=>p.type=sel.value);
+ function dimension(k,d,min){
+ let a=field(p[k]||d,v=>update(()=>p[k]=Math.min(4000,Math.max(min,+v||d))),'number');a.id=k;a.min=min;a.max=4000;return a
+ }
+ row('画布宽',dimension('plotW',800,400),el('b','高'),dimension('plotH',500,280));
+ row('图型',sel);row('图标题',prop('title'));row('X 标题',prop('x'));row('Y 标题',prop('y'));
+ if(p.type!=='bar')row('X 范围',prop('xmin'),prop('xmax'));row('Y 范围',prop('ymin'),prop('ymax'));if(p.type!=='bar')row('Y 对数',prop('logY','checkbox'),'仅限正值');
+ row('字体',prop('font'));row('字号',prop('size','number'),el('b','线宽'),prop('width','number'));
+ row('显示',prop('legend','checkbox'),'图例',prop('grid','checkbox'),'网格',prop('points','checkbox'),'点');
+ $('colors').replaceChildren();
+ p.series.forEach((s,i)=>{let l=el('label'),del=el('button','−');del.disabled=p.series.length===1;del.onclick=()=>update(()=>{p.series.splice(i,1);p.rows.forEach(r=>r.splice(i+1,1))});
+ l.append(field(s.label,v=>update(()=>s.label=v)),field(s.color,v=>update(()=>s.color=v),'color'),del);$('colors').append(l);
+ if(p.type!=='bar'){
+ let r=el('label'),w=field(s.width||'',v=>update(()=>s.width=v?Math.min(12,Math.max(.2,+v)):null),'number'),marker=field(s.radius||'',v=>update(()=>s.radius=v?Math.min(20,Math.max(.5,+v)):null),'number');
+ w.step=marker.step='any';w.placeholder='默认';marker.placeholder='默认';
+ if(p.type==='line'){let dash=el('select');for(let [val,name] of [['','实线'],['10 5','虚线'],['2 4','点线'],['10 4 2 4','点划线']])dash.add(new Option(name,val));dash.value=s.dash||'';dash.onchange=()=>update(()=>s.dash=dash.value);r.append(dash,'线宽',w)}
+ r.append('点半径',marker);$('colors').append(r)
+ }
+ });
+ let t=el('table'),h=t.insertRow();for(let key of [p.x,...p.series.map(s=>s.label),''])h.append(el('th',key));
+ p.rows.forEach((r,i)=>{let tr=t.insertRow();r.forEach((v,j)=>tr.insertCell().append(field(v,x=>update(()=>r[j]=x.trim(),false))));
+ let del=el('button','−');del.disabled=p.rows.length===1;del.onclick=()=>update(()=>p.rows.splice(i,1));tr.insertCell().append(del)});
+ $('table').replaceChildren(t)
+ }
+ $('status').textContent='';
+ try{draw();for(let id of ["svg","png","pdf"])document.getElementById(id).disabled=false}catch(e){plot.selectAll("*").remove();document.getElementById("status").textContent=e.message;for(let id of ["svg","png","pdf"])document.getElementById(id).disabled=true}
+}
+function rich(t,s){
+ for(let part of String(s).split(/([_^]\{[^{}]+\})/g)){
+ if(!part)continue;let span=t.append('tspan');
+ if(/^[_^]\{/.test(part))span.attr('baseline-shift',part[0]==='_'?'sub':'super').attr('font-size','74%').text(part.slice(2,-1));else span.text(part)
+ }
+ return t
+}
+function movable(key,x,y){
+ const g=plot.append('g').attr('data-move',key),[a,b]=p.offset[key]||[0,0];
+ let u=a,v=b;
+ const move=()=>g.attr('transform','translate('+(x+u)+' '+(y+v)+')');move();
+ return g.call(d3.drag().on('drag',e=>{u+=e.dx;v+=e.dy;move()}).on('end',()=>{if(a!==u||b!==v)update(()=>p.offset[key]=[u,v],false)}))
+}
+function edit(obj,key){let val=prompt('修改文字',obj[key]);if(val!==null)update(()=>obj[key]=val)}
+const blank=v=>v==null||String(v).trim()==='';
+function draw(){
+ plot.selectAll('*').remove();plot.attr('font-family',p.font+', sans-serif').attr('font-size',p.size).attr('fill','#162c3a');
+ const W=+p.plotW||800,H=+p.plotH||500;
+ plot.attr('width',W).attr('height',H).attr('viewBox','0 0 '+W+' '+H)
+ const L=95,R=W-30,T=48,B=H-84,bar=p.type==='bar',f=p.size;
+ const data=p.rows.filter(r=>!r.every(blank));
+ const fail=msg=>{throw Error(msg)};
+ if(!data.length)fail('请填写数据');
+ for(let r of data)if(blank(r[0])||(!bar&&!isFinite(+r[0]))||r.slice(1).some(v=>!blank(v)&&!isFinite(+v)))fail('请检查数字和缺失的 X 值。分类 X 请选择柱状图。');
+ const ys=data.flatMap(r=>r.slice(1).filter(v=>!blank(v)).map(Number));if(!ys.length)fail('缺少 Y 值');
+ function domain(k,values){
+ let [a,b]=d3.extent(values),gap=(b-a||Math.abs(a)||1)*.06;
+ if(!bar&&k==='y'&&p.logY){
+ if(a<=0)fail('对数轴要求所有 Y 大于 0')
+ let gap=Math.max(.02,Math.log10(b/a)*.05)
+ let lo=blank(p.ymin)?a/10**gap:+p.ymin,hi=blank(p.ymax)?b*10**gap:+p.ymax;
+ if(!(lo>0&&hi>lo&&isFinite(hi)))fail('对数轴范围无效')
+ if(lo>a||hi<b)$('status').textContent='当前范围裁切了部分数据，请确认。'
+ return [lo,hi]
+ }
+ if(bar){a=Math.min(0,a);b=Math.max(0,b);if(a===b)b=1}
+ let lo=blank(p[k+'min'])?a-(bar&&a===0?0:gap):+p[k+'min'],hi=blank(p[k+'max'])?b+(bar&&b===0?0:gap):+p[k+'max'];
+ if(!isFinite(lo)||!isFinite(hi)||lo>=hi)fail(k+' 轴范围无效，请输入递增数值或留空');
+ if(lo>a||hi<b)$('status').textContent='当前范围裁切了部分数据，请确认。';return [lo,hi]
+ }
+ const x=bar?d3.scaleBand(data.map((_,i)=>i),[L,R]).padding(.22):d3.scaleLinear(domain('x',data.map(r=>+r[0])),[L,R]);
+ const y=(p.logY&&!bar?d3.scaleLog:d3.scaleLinear)(domain('y',ys),[B,T]);
+ if(p.grid)plot.append('g').selectAll('line').data(y.ticks(6)).join('line').attr('x1',L).attr('x2',R).attr('y1',y).attr('y2',y).attr('stroke','#dce6ec');
+ const axis=(pos,fn)=>plot.append('g').attr('transform',pos).call(fn.tickSizeOuter(0).tickPadding(7)).attr('font-family',null).attr('font-size',f*.88);
+ const xa=axis('translate(0 '+B+')',bar?d3.axisBottom(x).tickFormat(i=>data[i][0]):d3.axisBottom(x).ticks(Math.max(2,Math.round((W-125)/100))));
+ if(bar)xa.selectAll('text').each(function(){let t=d3.select(this),v=t.text();rich(t.text(''),v)});
+ const ay=d3.axisLeft(y).ticks(Math.max(2,Math.round((H-132)/62)));if(p.logY&&!bar){let ticks=y.ticks(6).filter(t=>Math.abs(Math.log10(t)-Math.round(Math.log10(t)))<1e-6);if(ticks.length>=2)ay.tickValues(ticks.filter((_,i)=>i%Math.ceil(ticks.length/7)===0)).tickFormat(x=>'10^{'+Math.round(Math.log10(x))+'}')}
+ const ya=axis('translate('+L+' 0)',ay);if(p.logY&&!bar)ya.selectAll('text').each(function(){let t=d3.select(this),v=t.text();rich(t.text(''),v)})
+ plot.append('defs').append('clipPath').attr('id','bounds').append('rect').attr('x',L).attr('y',T).attr('width',R-L).attr('height',B-T);
+ const marks=plot.append('g').attr('clip-path','url(#bounds)');
+ p.series.forEach((s,i)=>{
+ let g=marks.append('g').attr('fill',s.color),Y=r=>y(+r[i+1]),X=r=>x(+r[0]),ok=r=>!blank(r[i+1]);
+ if(bar){let w=x.bandwidth()/p.series.length;data.forEach((r,j)=>{if(ok(r))g.append('rect').attr('x',x(j)+i*w).attr('y',Math.min(y(0),Y(r))).attr('width',w).attr('height',Math.abs(y(0)-Y(r)))})}
+ else{
+ if(p.type==='line')g.append('path').attr('fill','none').attr('stroke',s.color).attr('stroke-width',s.width||p.width).attr('stroke-dasharray',s.dash||null).attr('d',d3.line().defined(ok).x(X).y(Y)(data));
+ if(p.points||p.type==='scatter')plot.append('g').attr('fill',s.color).selectAll('circle').data(data.filter(r=>ok(r)&&X(r)>=L&&X(r)<=R&&Y(r)>=T&&Y(r)<=B)).join('circle').attr('cx',X).attr('cy',Y).attr('r',s.radius||3+p.width*.45)
+ }
+ });
+ for(let [k,cx,cy] of [['title',W/2+25,28],['x',(L+R)/2,H-27],['y',27,(B+T)/2]]){
+ rich(movable(k,cx,cy).append('text').attr('text-anchor','middle').attr('transform',k==='y'?'rotate(-90)':null).on('dblclick',()=>edit(p,k)),p[k])
+ }
+ if(p.legend){
+ let legend=movable('legend',R-198,B-22-(p.series.length-1)*f*1.5);
+ p.series.forEach((s,i)=>{let g=legend.append('g').attr('transform','translate(0 '+i*f*1.5+')');
+ if(p.type==='line')g.append('line').attr('x2',27).attr('y1',-f*.35).attr('y2',-f*.35).attr('stroke',s.color).attr('stroke-width',s.width||p.width).attr('stroke-dasharray',s.dash||null);
+ if(p.type==='scatter'||p.type==='line'&&p.points)g.append('circle').attr('cx',12).attr('cy',-f*.35).attr('r',s.radius||3+p.width*.45).attr('fill',s.color);else if(bar)g.append('rect').attr('width',24).attr('height',bar?10:p.width).attr('y',-f*.35).attr('fill',s.color);
+ rich(g.append('text').attr('x',34).on('dblclick',()=>edit(s,'label')),s.label)})
+ }
+ if(p.estimated)plot.append('text').attr('x',16).attr('y',H-9).attr('font-size',11).attr('fill','#647582').text('DIGITIZED · ESTIMATED VALUES');
+ if(p.synthetic_data)plot.append('text').attr('x',W-20).attr('y',H-9).attr('text-anchor','end').attr('font-size',11).attr('fill','#647582').text('DEMO · SYNTHETIC DATA')
+}
+
+$('add').onclick=()=>{update(()=>p.rows.push(Array(p.series.length+1).fill('')));$('table').scrollTop=$('table').scrollHeight};
+$('series').onclick=()=>update(()=>{p.series.push({label:'Y'+(p.series.length+1),color:palette[p.series.length%palette.length]});p.rows.forEach(r=>r.push(''))});
+$('reset').onclick=()=>update(()=>p.offset={});
+$('open').onclick=()=>$('file').click();
+$('file').onchange=async e=>{
+ let file=e.target.files[0];if(!file)return;e.target.value='';
+ try{
+ let q;
+ if(/\.scifig$/i.test(file.name)){
+ q=JSON.parse((await file.text()).replace(/^\uFEFF/,''));
+ if(q.version!==1||!['line','scatter','bar'].includes(q.type)||!q.offset||!Array.isArray(q.series)||!q.series.length||!q.series.every(s=>/^#[0-9a-f]{6}$/i.test(s.color))||!Array.isArray(q.rows)||!q.rows.length||!q.rows.every(r=>Array.isArray(r)&&r.length===q.series.length+1)||typeof q.synthetic_data!=='boolean')throw Error('工程格式不正确')
+ }else{
+ const wb=/\.csv$/i.test(file.name)?XLSX.read(await file.text(),{type:'string',raw:true}):XLSX.read(await file.arrayBuffer(),{type:'array'});
+ let [head,...rows]=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:'',blankrows:false});
+ if(!head||head.length<2||!rows.length)throw Error('需要表头和至少两列数据');
+ const digitized=head[0]==='X_estimated'&&head[1]==='Y_estimated'
+ let flags=[]
+ if(digitized&&head[2]==='review_before'){head.splice(2,1);rows.forEach((r,i)=>{if(r[2])flags.push(i+1);r.splice(2,1)})}
+ const demo=digitized?false:confirm('导入的数据含模拟值吗？\n确定 = 含模拟数据，保留水印\n取消 = 全部为实测或真实数据');
+ const reuse=p.synthetic_data===demo&&p.series.length===head.length-1&&confirm('按列顺序替换数据并保留现有标题、图例和范围？');
+ q={...p,name:file.name.replace(/\.[^.]+$/,''),source:file.name+' / '+wb.SheetNames[0],rows,synthetic_data:demo,estimated:digitized,logY:false,calibration:null,seed:null};
+ if(digitized)q.source+=' · 图片估读'+(flags.length?'，请核对数据行 '+flags.join(', ')+' 之前的跳跃':'');
+ if(!reuse)Object.assign(q,{offset:{},x:String(head[0]),y:head.length===2?String(head[1]):'Y',title:'',xmin:'',xmax:'',ymin:'',ymax:'',series:head.slice(1).map((v,i)=>({label:String(v||'Y'+(i+1)),color:p.series[i]?.color||palette[i%palette.length]}))});
+ if(rows.some(r=>!isFinite(+r[0])))q.type='bar'
+ }
+ update(()=>p=q)
+ }catch(err){alert('无法载入。'+err.message)}
+};
+function download(ext,blob){
+ let a=el('a');a.download=String(p.name).replace(/[\\/:*?"<>|]/g,'-')+'.'+ext;a.href=URL.createObjectURL(blob);a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+}
+const json=()=>JSON.stringify(p,null,2);
+function saved(){dirty=false;refresh(false)}
+$('save').onclick=()=>{download('scifig',new Blob([json()],{type:'application/json'}));saved()};
+$('portable').onclick=()=>{
+ let doc=document.documentElement.cloneNode(true);
+ doc.querySelector('#project').textContent=json().replaceAll('<','\\u003c');
+ for(let id of ['plot','table','props','colors','name','source','status'])doc.querySelector('#'+id).replaceChildren();
+ download('html',new Blob(['<!doctype html>',doc.outerHTML],{type:'text/html;charset=utf-8'}));saved()
+};
+$('csv').onclick=()=>download('csv',new Blob(['\uFEFF',XLSX.utils.sheet_to_csv(XLSX.utils.aoa_to_sheet([[p.x,...p.series.map(s=>s.label)],...p.rows]))],{type:'text/csv'}));
+function svgBlob(){
+ const svg=$('plot').cloneNode(true);svg.removeAttribute('style');svg.setAttribute('width',((p.plotW||800)*.225)+'mm');svg.setAttribute('height',((p.plotH||500)*.225)+'mm');
+ svg.querySelectorAll('[data-move]').forEach(g=>{g.removeAttribute('data-move');g.removeAttribute('style')});
+ return new Blob([new XMLSerializer().serializeToString(svg)],{type:'image/svg+xml'})
+}
+$('svg').onclick=()=>download('svg',svgBlob());
+$('png').onclick=async()=>{
+ const url=URL.createObjectURL(svgBlob()),img=new Image();img.src=url;
+ try{await img.decode();let c=el('canvas');let ratio=4252/Math.max(p.plotW||800,p.plotH||500);c.width=Math.round((p.plotW||800)*ratio);c.height=Math.round((p.plotH||500)*ratio);let ctx=c.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(img,0,0,c.width,c.height);c.toBlob(b=>download('png',b))}
+ finally{URL.revokeObjectURL(url)}
+};
+$('pdf').onclick=()=>window.print();
+refresh();
+</script></html>

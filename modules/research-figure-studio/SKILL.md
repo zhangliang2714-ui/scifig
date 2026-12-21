@@ -1,82 +1,33 @@
 ---
 name: research-figure-studio
-description: Build or extend local scientific data figure tools that import Excel/CSV, render editable A4 SVG charts, use Nature-style palettes, and export borderless SVG/PNG without requiring API calls for basic plotting.
+description: SciFig Studio 3.2 offline editor for scientific SVG compositions, editable diagrams, Excel or CSV data plots, calibrated curve digitization and revisions of saved Studio projects.
 ---
 
-# Research Figure Studio
+# SciFig Studio 3.2
 
-Use this skill when the user wants to create, reuse, or extend a local scientific plotting tool in any workspace.
+Use this module through the [SciFig entry point](../../SKILL.md). Apply the parent rules for data provenance, editable typography, layout and visual QA. The default editor is a local HTML file with embedded dependencies. Opening it requires no server, account or API. Inkscape is optional.
 
-## Core Rule
+## Choose the input
 
-Data figures are generated locally by default. Do not require OpenAI API calls for ordinary plotting such as bar, line, scatter, box, or heatmap charts.
+- Reconstructed, schematic or hybrid figure: preserve the agreed layout, construct grouped editable SVG and follow [composition handoff](reconstruction.md). Provide the ready-to-open HTML and matching editable SVG together with requested exports.
+- Measurements: prefer source data to extraction. Follow [data projects](portable.md) for compatible plots. Preserve specialist plotting workflows for unsupported figures and embed their vector artwork where possible.
+- New blank layout: use the grid command only when requested or starting a fresh grid. Never rearrange an accepted composition to fit it.
+- Revision: use the latest saved copy, including the user's manual edits. Use upgrade on a trusted Studio HTML to extract its current SVG or JSON and rebuild an independent current-version copy. Edit that extracted source, then package again in a fresh destination.
+- Picture only: identify the panel, verify axes, linear/log scale and legend. Digitized values remain estimates. Do not invent invisible traces, missing data or an exact editable source.
 
-API or AI features may be optional enhancements, but the baseline workflow must work offline after dependencies are installed.
+## Single build entry
 
-## Preferred Stack
+Run Node on studio.cjs in this directory. Use absolute paths for inputs and new output files. Commands can run from any working directory.
 
-- Vite + React + TypeScript for the UI.
-- Tauri for desktop packaging when the machine has the Windows/Rust/MSVC toolchain.
-- SheetJS/xlsx for Excel and CSV import.
-- D3 for scales, axes, statistics, and chart geometry.
-- React SVG for editable chart layers on an A4 canvas.
-- canvg for SVG to PNG export.
-- Local prompt parsing for text-to-chart configuration.
-
-## Figure Requirements
-
-- Use an A4 canvas with portrait and landscape modes.
-- Store chart elements as editable SVG.
-- Support SVG export and 300/600 dpi PNG export.
-- Exported figures must not include editor-only borders, selected-object outlines, page guide rectangles, dashed placeholders, or UI overlays.
-- Use local Nature-style, color-blind-friendly, and print-friendly palettes.
-- Keep axis text, title, legend, scale range, font size, line width, object position, and object size editable.
-
-## Existing Reference Project
-
-Locate the user's local Vite/React plotting project before editing. That application is not bundled with this skill; the filenames below describe the reference architecture, not guaranteed files in the current workspace.
-
-Important files:
-
-- `DATA_FIGURE_TOOLING.md`: local plotting decisions and extension rules.
-- `src/localPrompt.ts`: local text prompt to chart config parsing.
-- `src/ChartRenderer.tsx`: SVG renderers for supported chart types.
-- `src/App.tsx`: A4 canvas, import, editing, layer, and export UI.
-- `src/palettes.ts`: local scientific palettes.
-
-## Current Chart Types
-
-- `bar`
-- `line`
-- `scatter`
-- `box`
-- `heatmap`
-
-When adding chart types, update:
-
-1. `src/types.ts`
-2. `src/ChartRenderer.tsx`
-3. `src/localPrompt.ts`
-4. The chart controls in `src/App.tsx`
-
-## Local Prompt Examples
-
-```text
-画散点图，x 为 dose，y 为 response，按 batch 分组，Nature 配色
+```
+node studio.cjs compose Figure.svg Figure-Studio.html
+node studio.cjs grid Grid.html
+node studio.cjs data new-folder Figure.scifig
+node studio.cjs upgrade saved.html new-folder
 ```
 
-```text
-画箱线图，x 为 group，y 为 response，显示图例
-```
+Omitting the project in data mode generates a watermarked synthetic demo only. Outputs never overwrite existing files. The builders use bundled D3, SheetJS and kit.js. The optional SCIFIG_LIBS environment variable overrides D3 and SheetJS. Keep web31, apple.css and studio.cjs together. Legacy root build.cjs and compose.cjs are compatibility wrappers.
 
-```text
-画柱状图，x 为 group，y 为 response，误差线为 sd，色盲友好配色
-```
+## Release
 
-## Implementation Guidance
-
-- If the target workspace is empty, scaffold the reference stack and copy the local plotting approach.
-- If the target workspace already has a frontend, integrate the plotting modules into the existing style rather than replacing the app.
-- Do not add API-key fields for baseline data plotting.
-- If a visual helper border is useful while editing, render it as a UI overlay outside exported SVG content or hide it before export.
-- Keep generated chart SVG clean enough for publication editing in Illustrator, Inkscape, PowerPoint, or manuscript tools.
+Verify the editor opens, existing order and user edits survive, and a saved copy reopens. Check focus, text, series bindings, legends, actual subscripts/superscripts and publication exports. Use project SVG or HTML for future editing. Publication SVG omits blank grid slots and linked chart JSON. Review other metadata before sharing. Explain raster-only elements, unresolved calibration or missing source data in the handoff.

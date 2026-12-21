@@ -8,6 +8,12 @@
 
 安装时将仓库目录命名为 `scifig`，放入 Codex 的 skills 目录。已有旧版安装请更新入口名称。原机制图功能保留在 `modules/scientific-schematic-reconstruction/`，其余模块负责数据分析与选图、出版级绘图和本地数据图工具。
 
+## SciFig Studio 3.2 离线编辑器
+
+[下载 HTML 编辑器](https://github.com/zhangliang2714-ui/scifig/raw/refs/heads/main/modules/research-figure-studio/SciFig-Studio.html) · [使用说明与示例](modules/research-figure-studio/README.md)
+
+下载后用 Chrome 打开。支持九宫格组图、双击编辑、批量缩放、一键对齐、Excel / CSV 数据绘图和曲线取点。保留坐标轴分组的旧 Matplotlib SVG 也可以调整宽高。没有绑定原始数据的 SVG 只能直接编辑现有图形和文字。
+
 ## VESTA 批量出图
 
 用一份样式统一 CIF 晶体结构图和三维差分电荷密度等值面图。提供参考图、已有 VESTA 场景或手动参数，确认一个样品的预览后批量导出 PNG 和可编辑场景。

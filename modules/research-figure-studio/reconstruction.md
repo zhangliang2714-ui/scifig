@@ -1,0 +1,20 @@
+# Editable reconstruction handoff
+
+Keep the usual SciFig reconstruction and validation workflow. After reconstruction, include a separate offline Figure-Studio.html for each complete editable SVG by default. Retain the approved dimensions, panel arrangement, IDs, editable labels and native source. Never impose a grid on an existing composition.
+
+* Build a static SVG with a viewBox, embedded PNG/JPEG images and no active content or external dependencies. Use one sibling group per panel, e.g. <g id="panel-a" data-panel="A" data-kind="示意图">. Keep related artwork, axes, labels and panel letter together. Reserve ordinary subgroups for components. Use text/tspan for formatting. Use unique IDs and scoped styles. Avoid page-wide CSS. Retain embedded raster images and disclose their limits. Work on a copy for older figures.
+* For real data panels supported by portable.md, retain the actual project and attach the JSON as a properly XML-escaped data-scifig attribute on the nested chart svg with viewBox matching plotW and plotH (default 0 0 800 500), x,y,width,height and unique clip IDs. Its child marks should be rendered by Studio. Keep annotations and panel letters outside the nested svg. Double-clicking opens the matching data. Applying a chart replaces its marks. Do not bind incompatible or unverified data to traced panels. Keep specialist project sources alongside the composition. Do not manufacture values.
+* Run node "<module>/studio.cjs" compose "<final.svg>" "<Figure-Studio.html>" with new output path. Dependencies as in portable.md. Use only trusted local static SVGs. Open in Chrome, compare the full render with the source, verify panel selection, label editing, undo, save/reopen and any data links on a temporary copy.
+* For revisions read the latest saved Studio HTML as text, extract script#source (text/plain) and base64-decode UTF-8 SVG, or use the user's latest SVG. Preserve offsets, fonts, transforms, data-scifig and edits. Do not execute user-provided HTML for extraction. Saved HTML and exported SVG may embed research data. For publication create a separate clean export with project metadata removed. Never replace previous versions.
+
+## Studio interaction defaults
+
+Auto-identify the full composition and each panel during reconstruction from actual visual content and provenance. Explicitly set data-kind (数据图, 示意图, 显微图, 晶体结构, 组合图) and data-panel where known. The viewer falls back to heuristics for legacy groups and recognizes Matplotlib axes. Never assume that a screenshot contains editable numeric series. Prefer one distinct group per subplot so double-click isolates just that panel. Check full-view text editing, focused view, Esc, arrow navigation and full-composition save from focus. Preserve apple.css with both builders. The viewer can open older composition HTML via script#source and static SVG. Standalone data projects use their own editor.
+
+## Studio 3.2 editing and digitization
+
+Use [studio.cjs](studio.cjs) for every new build. Read [chart tagging](inkscape.md) for individual element roles. For automatic calibration, pair each untransformed major tick path with its numeric text as adjacent siblings. Keep the actual scale. Verify suggested calibration against the source. If detection is incomplete, use four manual reference ticks and check log Y. Log X, rotated axes and broken axes require a separate validated method.
+
+For images, preserve a reference copy. Select one series by legend or color, check the overlay and boundaries, then review each jump and overlap. Shift-click corrects a nearby point or adds one. Ordinary clicks restart guided tracing. Coverage measures horizontal span only. Record the estimated status, calibration, gaps, units and any manual corrections with the extracted table. Never treat digitized values as original measurements. The CSV review_before column identifies jumps, not another series.
+
+Use upgrade on a saved copy before local revisions. An exported publication SVG cannot recover removed chart data. Old HTML files remain independent. Run node tests/run.cjs for the offline editor tests. See README.md for setup.
