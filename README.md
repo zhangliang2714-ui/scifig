@@ -2,6 +2,13 @@
 
 本仓库现以 `scifig` 为统一入口，支持科研数据图、参考论文图的版式学习、SVG/Blender 机制图重构及混合多面板图。SciFig 是 Scientific Figures 的缩写。仓库地址：https://github.com/zhangliang2714-ui/scifig 。
 
+## 视频演示
+
+| [科研机制图重构 · 27 秒](docs/videos/SciFig-Blender.mp4) | [科研组图编辑 · 24 秒](docs/videos/SciFig-Studio-3.2.mp4) |
+| :--- | :--- |
+| [![从 AI 草图到论文插图](docs/videos/SciFig-Blender.jpg)](docs/videos/SciFig-Blender.mp4) | [![SciFig Studio 离线编辑器](docs/videos/SciFig-Studio-3.2.jpg)](docs/videos/SciFig-Studio-3.2.mp4) |
+| 以锂离子电池放电为例，用 Blender 重建三维结构，再用 SVG 添加可编辑标注。[下载 MP4](https://github.com/zhangliang2714-ui/scifig/raw/refs/heads/main/docs/videos/SciFig-Blender.mp4) | 用模拟数据演示九宫格对齐、双击修改数据、批量调整宽高和保存工程。[下载 MP4](https://github.com/zhangliang2714-ui/scifig/raw/refs/heads/main/docs/videos/SciFig-Studio-3.2.mp4) |
+
 ```text
 使用 $scifig 根据这些数据绘图，或先测量参考图再重构版式。
 ```
